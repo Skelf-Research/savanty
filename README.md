@@ -8,6 +8,12 @@
 
 **Natural language to constraint solver. Describe optimization problems in English, get mathematically guaranteed solutions.**
 
+<p align="center">
+  <a href="https://savanty.skelfresearch.com"><b>Website</b></a> •
+  <a href="https://docs.skelfresearch.com/savanty">Documentation</a> •
+  <a href="https://skelfresearch.com">Skelf Research</a>
+</p>
+
 Savanty combines LLM understanding with Answer Set Programming (ASP) to solve scheduling, allocation, and planning problems. The LLM translates your problem into formal constraints; the solver guarantees correctness.
 
 ## Quick Start
@@ -215,3 +221,15 @@ MIT — see [LICENSE](LICENSE)
 - [PyPI](https://pypi.org/project/savanty/)
 - [GitHub](https://github.com/skelf-research/savanty)
 - [Issues](https://github.com/skelf-research/savanty/issues)
+
+---
+
+## Part of Skelf Research
+
+`savanty` is built by **[Skelf Research](https://skelfresearch.com)** — an independent UK AI research lab publishing production-grade open-source projects.
+
+🌐 [Website](https://savanty.skelfresearch.com) · 📚 [Documentation](https://docs.skelfresearch.com/savanty) · 🔬 [All projects](https://skelfresearch.com/projects) · 🤗 [Hugging Face](https://huggingface.co/skelfresearch)
+
+**Related projects:** [mpl](https://mpl.skelfresearch.com) (agent-comms contracts) · [compere](https://compere.skelfresearch.com) (pairwise ranking) · [l0l1](https://l0l1.skelfresearch.com) (AI SQL co-pilot)
+
+<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
