@@ -211,6 +211,12 @@ savanty/
 - **[Vue.js](https://vuejs.org/)** — Web frontend
 - **[Slint](https://slint.dev/)** — Desktop GUI
 
+## Releasing
+
+1. Bump `version` in `pyproject.toml` and move the `## [Unreleased]` entries in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section.
+2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow creates a **draft** GitHub Release with that changelog section as its notes (it fails if the section is missing).
+3. Publish the draft on the Releases page; that starts the PyPI publish workflow.
+
 ## License
 
 MIT — see [LICENSE](LICENSE)
