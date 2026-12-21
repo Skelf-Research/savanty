@@ -238,4 +238,4 @@ MIT — see [LICENSE](LICENSE)
 
 **Related projects:** [mpl](https://mpl.skelfresearch.com) (agent-comms contracts) · [compere](https://compere.skelfresearch.com) (pairwise ranking) · [l0l1](https://l0l1.skelfresearch.com) (AI SQL co-pilot)
 
-<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
+<sub>Released under the MIT License. © Skelf Research Limited.</sub>
