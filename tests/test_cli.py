@@ -71,3 +71,39 @@ def test_cli_with_needs_info_problem(mock_solve):
     assert "I need more information" in result.output
     assert "Solution found" in result.output
     assert mock_solve.call_count == 2
+
+
+def test_resolve_frontend_file_stays_inside_dist(tmp_path):
+    """Paths outside the frontend build directory are never served."""
+    from savanty.cli import resolve_frontend_file
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("index")
+    (dist / "assets" / "app.js").write_text("js")
+    (tmp_path / "secret.txt").write_text("outside")
+    (tmp_path / "dist-other").mkdir()
+    (tmp_path / "dist-other" / "x.txt").write_text("sibling")
+
+    assert resolve_frontend_file(dist, "assets/app.js") == (dist / "assets" / "app.js").resolve()
+    assert resolve_frontend_file(dist, "index.html") == (dist / "index.html").resolve()
+    assert resolve_frontend_file(dist, "../secret.txt") is None
+    assert resolve_frontend_file(dist, "../dist-other/x.txt") is None
+    assert resolve_frontend_file(dist, str(tmp_path / "secret.txt")) is None
+    assert resolve_frontend_file(dist, "assets") is None
+    assert resolve_frontend_file(dist, "missing.js") is None
+
+
+@patch("savanty.cli.uvicorn.run")
+@patch("savanty.cli.create_app")
+def test_cli_web_binds_loopback_by_default(mock_create_app, mock_run, monkeypatch):
+    """The web server listens on 127.0.0.1 unless --host is given."""
+    runner = CliRunner()
+    result = runner.invoke(main, ["--web"])
+    assert result.exit_code == 0
+    assert mock_run.call_args.kwargs["host"] == "127.0.0.1"
+
+    result = runner.invoke(main, ["--web", "--host", "0.0.0.0"])
+    assert result.exit_code == 0
+    assert mock_run.call_args.kwargs["host"] == "0.0.0.0"
+    assert "Warning" in result.output

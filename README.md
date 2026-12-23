@@ -112,6 +112,10 @@ else:
 savanty --web --port 8000
 ```
 
+The server binds to `127.0.0.1` by default. To listen on other interfaces, pass
+`--host 0.0.0.0` (or set `SAVANTY_HOST`); the API has no built-in authentication,
+so only do this behind a reverse proxy with access control.
+
 ### Endpoints
 
 **POST /solve**

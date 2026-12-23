@@ -77,6 +77,23 @@ def get_cors_origins() -> list[str]:
     ]
 
 
+def resolve_frontend_file(frontend_dist: Path, full_path: str) -> Path | None:
+    """Return the file under ``frontend_dist`` for ``full_path``, or None.
+
+    Only regular files inside the frontend build directory are returned.
+    """
+    root = frontend_dist.resolve()
+    try:
+        candidate = (root / full_path).resolve()
+    except (OSError, ValueError):
+        return None
+    if not candidate.is_relative_to(root):
+        return None
+    if candidate.is_file():
+        return candidate
+    return None
+
+
 def create_app():
     """Create and configure the FastAPI application."""
     app = FastAPI(
@@ -212,8 +229,8 @@ def create_app():
         @app.get("/{full_path:path}")
         async def serve_frontend(full_path: str):
             """Serve the Vue frontend for all non-API routes."""
-            file_path = frontend_dist / full_path
-            if file_path.exists() and file_path.is_file():
+            file_path = resolve_frontend_file(frontend_dist, full_path)
+            if file_path is not None:
                 return FileResponse(file_path)
             return FileResponse(frontend_dist / "index.html")
 
@@ -229,8 +246,14 @@ def create_app():
     default=int(os.getenv("SAVANTY_PORT", 8000)),
     help="Port for web interface",
 )
+@click.option(
+    "--host",
+    default=os.getenv("SAVANTY_HOST", "127.0.0.1"),
+    show_default=True,
+    help="Interface for the web server to bind to (use 0.0.0.0 to listen on all interfaces)",
+)
 @click.version_option(version=__version__)
-def main(problem: str | None, web: bool, mcp: bool, port: int):
+def main(problem: str | None, web: bool, mcp: bool, port: int, host: str):
     """Savanty CLI - An intelligent optimization problem solver.
 
     Examples:
@@ -273,10 +296,16 @@ def main(problem: str | None, web: bool, mcp: bool, port: int):
         mcp_app.run()
     elif web:
         # Run web interface
-        logger.info(f"Starting Savanty web server on port {port}")
-        click.echo(f"Starting Savanty web server on http://0.0.0.0:{port}")
+        logger.info(f"Starting Savanty web server on {host}:{port}")
+        click.echo(f"Starting Savanty web server on http://{host}:{port}")
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            click.echo(
+                "Warning: the web server is reachable from other machines and has no "
+                "authentication. Put it behind a reverse proxy with access control.",
+                err=True,
+            )
         app = create_app()
-        uvicorn.run(app, host="0.0.0.0", port=port)
+        uvicorn.run(app, host=host, port=port)
     elif problem:
         # Solve problem from command line
         current_problem = problem
