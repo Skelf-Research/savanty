@@ -1,6 +1,6 @@
 """Tests for the CLI interface."""
 
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from click.testing import CliRunner
 
@@ -71,3 +71,23 @@ def test_cli_with_needs_info_problem(mock_solve):
     assert "I need more information" in result.output
     assert "Solution found" in result.output
     assert mock_solve.call_count == 2
+
+
+@patch("savanty.cli.solve_optimization_problem")
+def test_cli_accumulates_follow_up_answers(mock_solve):
+    """A later clarification must keep the answers from previous rounds."""
+    mock_solve.side_effect = [
+        ProblemSolverResult(needs_more_info=True, questions=["What is the objective?"]),
+        ProblemSolverResult(needs_more_info=True, questions=["What is the limit?"]),
+        ProblemSolverResult(solution="Solution found"),
+    ]
+
+    result = CliRunner().invoke(main, ["-p", "Solve something"], input="Minimize x\nAt most 5\n")
+
+    assert result.exit_code == 0
+    assert "Solution found" in result.output
+    assert mock_solve.call_args_list == [
+        call("Solve something", ""),
+        call("Solve something", "Minimize x"),
+        call("Solve something", "Minimize x\n\nAt most 5"),
+    ]

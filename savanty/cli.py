@@ -302,7 +302,9 @@ def main(problem: str | None, web: bool, mcp: bool, port: int):
 
                 # Ask user for additional information
                 user_input = click.prompt("Please provide the missing information", type=str)
-                additional_info = user_input
+                additional_info = (
+                    f"{additional_info}\n\n{user_input}" if additional_info else user_input
+                )
                 # We'll try again with the additional info
                 continue
             elif result.error:
