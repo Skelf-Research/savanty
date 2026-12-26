@@ -47,12 +47,10 @@ class SolveRequest(BaseModel):
         description="Additional context or answers to clarifying questions",
     )
 
-    @field_validator("problem_description")
+    @field_validator("problem_description", mode="before")
     @classmethod
-    def validate_problem(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("Problem description cannot be empty")
-        return v.strip()
+    def validate_problem(cls, v: object) -> object:
+        return v.strip() if isinstance(v, str) else v
 
 
 def get_cors_origins() -> list[str]:
