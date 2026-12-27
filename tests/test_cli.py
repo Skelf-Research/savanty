@@ -2,10 +2,41 @@
 
 from unittest.mock import patch
 
+import pytest
 from click.testing import CliRunner
 
 from savanty.cli import main
+from savanty.config import env_int
 from savanty.solver import ProblemSolverResult
+
+
+def test_env_int_reads_valid_value():
+    assert env_int("SAVANTY_PORT", 8000, environ={"SAVANTY_PORT": "9000"}) == 9000
+
+
+def test_env_int_uses_default_when_missing():
+    assert env_int("SAVANTY_PORT", 8000, environ={}) == 8000
+
+
+def test_env_int_rejects_non_numeric_value():
+    with pytest.raises(ValueError, match="SAVANTY_PORT"):
+        env_int("SAVANTY_PORT", 8000, environ={"SAVANTY_PORT": "abc"})
+
+
+def test_env_int_rejects_zero_timeout():
+    with pytest.raises(ValueError, match="SAVANTY_SOLVE_TIMEOUT.*positive"):
+        env_int("SAVANTY_SOLVE_TIMEOUT", 120, environ={"SAVANTY_SOLVE_TIMEOUT": "0"})
+
+
+def test_cli_reports_invalid_numeric_setting_without_traceback(monkeypatch):
+    monkeypatch.setenv("SAVANTY_SOLVE_TIMEOUT", "2m")
+    result = CliRunner().invoke(main, ["--help"])
+    assert result.exit_code == 0
+
+    result = CliRunner().invoke(main)
+    assert result.exit_code == 1
+    assert "SAVANTY_SOLVE_TIMEOUT must be a positive whole number of seconds" in result.output
+    assert "Traceback" not in result.output
 
 
 def test_cli_help():

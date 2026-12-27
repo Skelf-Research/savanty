@@ -18,6 +18,7 @@ from typing import Any
 import dspy
 
 from savanty.asp_runtime import parse_assign_atoms, run_clingo
+from savanty.config import env_int
 from savanty.dspy_modules import (
     ASPRepair,
     ASPRepairGeneric,
@@ -56,7 +57,7 @@ def _get_configured_lm():
         logger.debug(f"Configuring Ollama Cloud LM: {lm_id} @ {OLLAMA_BASE_URL}")
         # Reasoning models (qwen3.5, deepseek-v3.2) emit long reasoning before the answer;
         # a small completion budget truncates them mid-thought and yields empty output.
-        max_tokens = int(os.getenv("SAVANTY_MAX_TOKENS", "16000"))
+        max_tokens = env_int("SAVANTY_MAX_TOKENS", 16000)
         return dspy.LM(
             lm_id,
             api_key=ollama_key,
