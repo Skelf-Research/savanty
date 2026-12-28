@@ -158,11 +158,13 @@ The key: LLMs understand language but hallucinate solutions. ASP solvers guarant
 ## Configuration
 
 ```bash
-# Required
-export OPENAI_API_KEY=sk-...
+# Required: one of these (Ollama Cloud wins if both are set)
+export OLLAMA_API_KEY=...                 # default model: gemma4:31b
+export OPENAI_API_KEY=sk-...              # default model: openai/gpt-4o
 
 # Optional
 export SAVANTY_LLM_MODEL=openai/gpt-4o    # Default model
+export SAVANTY_MAX_TOKENS=16000           # Ollama completion limit
 export SAVANTY_PORT=8000                   # Web server port
 export SAVANTY_LOG_LEVEL=INFO              # DEBUG, INFO, WARNING, ERROR
 export SAVANTY_SOLVE_TIMEOUT=120           # Timeout in seconds

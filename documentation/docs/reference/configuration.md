@@ -6,15 +6,19 @@ All configuration options for Savanty.
 
 ### Required
 
+Set at least one. Ollama Cloud is used when both are set.
+
 | Variable | Description |
 |----------|-------------|
+| `OLLAMA_API_KEY` | Ollama Cloud API key (default model: `gemma4:31b`) |
 | `OPENAI_API_KEY` | Your OpenAI API key for LLM access |
 
 ### LLM Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SAVANTY_LLM_MODEL` | `openai/gpt-4o` | LLM model to use |
+| `SAVANTY_LLM_MODEL` | `openai/gpt-4o` (`gemma4:31b` with Ollama) | LLM model to use |
+| `SAVANTY_MAX_TOKENS` | `16000` | Completion token limit (Ollama only) |
 
 **Supported models:**
 

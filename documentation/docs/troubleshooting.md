@@ -45,17 +45,17 @@ pip install savanty
 
 ## Configuration Issues
 
-### "OPENAI_API_KEY not configured"
+### "Neither OLLAMA_API_KEY nor OPENAI_API_KEY is configured"
 
-**Cause:** API key environment variable not set.
+**Cause:** No API key environment variable is set.
 
 **Solution:**
 
 ```bash
+# Set one of these (Ollama Cloud is used when both are set)
+export OLLAMA_API_KEY=your_key_here
 export OPENAI_API_KEY=your_key_here
 ```
-
-Add to your shell profile (`~/.bashrc`, `~/.zshrc`) for persistence.
 
 ### Invalid API key
 

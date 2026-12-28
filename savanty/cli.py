@@ -32,6 +32,15 @@ MAX_ADDITIONAL_INFO_LENGTH = int(os.getenv("SAVANTY_MAX_ADDITIONAL_INFO_LENGTH",
 SOLVE_TIMEOUT = int(os.getenv("SAVANTY_SOLVE_TIMEOUT", "120"))
 
 
+def _llm_backend():
+    """Return the configured LLM backend, in the same order the solver picks it."""
+    if os.getenv("OLLAMA_API_KEY"):
+        return "ollama"
+    if os.getenv("OPENAI_API_KEY"):
+        return "openai"
+    return None
+
+
 class SolveRequest(BaseModel):
     """Request model for the solve endpoint."""
 
@@ -123,17 +132,17 @@ def create_app():
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "checks": {
                 "api": "ok",
-                "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
+                "llm_backend": _llm_backend(),
             },
         }
 
     @app.get("/ready")
     async def readiness_check():
         """Readiness check - verifies the service can handle requests."""
-        if not os.getenv("OPENAI_API_KEY"):
+        if _llm_backend() is None:
             raise HTTPException(
                 status_code=503,
-                detail={"status": "not_ready", "reason": "OPENAI_API_KEY not configured"},
+                detail={"status": "not_ready", "reason": "Neither OLLAMA_API_KEY nor OPENAI_API_KEY is configured"},
             )
         return {"status": "ready"}
 
