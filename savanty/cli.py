@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from savanty import __version__
+from savanty.config import env_int
 from savanty.logging_config import logger
 from savanty.solver import ConfigurationError, solve_optimization_problem
 
@@ -26,10 +27,11 @@ except ImportError:
     FASTMCP_AVAILABLE = False
 
 
-# Configuration from environment
-MAX_PROBLEM_LENGTH = int(os.getenv("SAVANTY_MAX_PROBLEM_LENGTH", "10000"))
-MAX_ADDITIONAL_INFO_LENGTH = int(os.getenv("SAVANTY_MAX_ADDITIONAL_INFO_LENGTH", "5000"))
-SOLVE_TIMEOUT = int(os.getenv("SAVANTY_SOLVE_TIMEOUT", "120"))
+# Request size limits retain their documented defaults. Runtime configuration is read when
+# the application starts so malformed values can be reported by the CLI as a Click error.
+MAX_PROBLEM_LENGTH = 10000
+MAX_ADDITIONAL_INFO_LENGTH = 5000
+SOLVE_TIMEOUT = 120
 
 
 class SolveRequest(BaseModel):
@@ -38,12 +40,10 @@ class SolveRequest(BaseModel):
     problem_description: str = Field(
         ...,
         min_length=10,
-        max_length=MAX_PROBLEM_LENGTH,
         description="The optimization problem description",
     )
     additional_info: str = Field(
         default="",
-        max_length=MAX_ADDITIONAL_INFO_LENGTH,
         description="Additional context or answers to clarifying questions",
     )
 
@@ -79,6 +79,11 @@ def get_cors_origins() -> list[str]:
 
 def create_app():
     """Create and configure the FastAPI application."""
+    max_problem_length = env_int("SAVANTY_MAX_PROBLEM_LENGTH", MAX_PROBLEM_LENGTH)
+    max_additional_info_length = env_int(
+        "SAVANTY_MAX_ADDITIONAL_INFO_LENGTH", MAX_ADDITIONAL_INFO_LENGTH
+    )
+    solve_timeout = env_int("SAVANTY_SOLVE_TIMEOUT", SOLVE_TIMEOUT)
     app = FastAPI(
         title="Savanty API",
         version=__version__,
@@ -140,6 +145,16 @@ def create_app():
     @app.post("/solve")
     async def solve(request: SolveRequest):
         """Solve an optimization problem with timeout."""
+        if len(request.problem_description) > max_problem_length:
+            raise HTTPException(
+                status_code=422,
+                detail=f"problem_description must be at most {max_problem_length} characters",
+            )
+        if len(request.additional_info) > max_additional_info_length:
+            raise HTTPException(
+                status_code=422,
+                detail=f"additional_info must be at most {max_additional_info_length} characters",
+            )
         logger.info(f"Solve request received: {request.problem_description[:50]}...")
         try:
             result = await asyncio.wait_for(
@@ -148,7 +163,7 @@ def create_app():
                     request.problem_description,
                     request.additional_info,
                 ),
-                timeout=SOLVE_TIMEOUT,
+                timeout=solve_timeout,
             )
 
             if result.not_suitable:
@@ -184,11 +199,11 @@ def create_app():
                     "log": "Problem solved successfully.",
                 }
         except asyncio.TimeoutError:
-            logger.warning(f"Solve request timed out after {SOLVE_TIMEOUT}s")
+            logger.warning(f"Solve request timed out after {solve_timeout}s")
             raise HTTPException(
                 status_code=408,
                 detail={
-                    "error": f"Request timed out after {SOLVE_TIMEOUT} seconds",
+                    "error": f"Request timed out after {solve_timeout} seconds",
                     "log": "The problem took too long to solve. Try simplifying it.",
                 },
             ) from None
@@ -224,11 +239,7 @@ def create_app():
 @click.option("--problem", "-p", help="Optimization problem description")
 @click.option("--web", "-w", is_flag=True, help="Run web interface")
 @click.option("--mcp", "-m", is_flag=True, help="Run as Model Context Protocol server")
-@click.option(
-    "--port",
-    default=int(os.getenv("SAVANTY_PORT", 8000)),
-    help="Port for web interface",
-)
+@click.option("--port", type=int, default=None, help="Port for web interface")
 @click.version_option(version=__version__)
 def main(problem: str | None, web: bool, mcp: bool, port: int):
     """Savanty CLI - An intelligent optimization problem solver.
@@ -238,6 +249,14 @@ def main(problem: str | None, web: bool, mcp: bool, port: int):
       savanty --web
       savanty --mcp
     """
+    try:
+        env_int("SAVANTY_MAX_PROBLEM_LENGTH", MAX_PROBLEM_LENGTH)
+        env_int("SAVANTY_MAX_ADDITIONAL_INFO_LENGTH", MAX_ADDITIONAL_INFO_LENGTH)
+        env_int("SAVANTY_SOLVE_TIMEOUT", SOLVE_TIMEOUT)
+        env_int("SAVANTY_MAX_TOKENS", 16000)
+        port = port if port is not None else env_int("SAVANTY_PORT", 8000)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from None
     if mcp:
         # Run as MCP server
         if not FASTMCP_AVAILABLE:
