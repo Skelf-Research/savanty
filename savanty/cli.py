@@ -27,7 +27,7 @@ except ImportError:
     FASTMCP_AVAILABLE = False
 
 
-# Request model limits retain their documented defaults. Runtime configuration is read when
+# Request size limits retain their documented defaults. Runtime configuration is read when
 # the application starts so malformed values can be reported by the CLI as a Click error.
 MAX_PROBLEM_LENGTH = 10000
 MAX_ADDITIONAL_INFO_LENGTH = 5000
@@ -40,12 +40,10 @@ class SolveRequest(BaseModel):
     problem_description: str = Field(
         ...,
         min_length=10,
-        max_length=10_000_000,
         description="The optimization problem description",
     )
     additional_info: str = Field(
         default="",
-        max_length=10_000_000,
         description="Additional context or answers to clarifying questions",
     )
 
