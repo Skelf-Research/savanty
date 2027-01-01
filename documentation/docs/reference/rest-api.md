@@ -43,6 +43,21 @@ curl -X POST http://localhost:8000/solve \
 }
 ```
 
+**Response (Infeasible, HTTP 200):**
+
+Check `infeasible` before displaying a solution. The solver completed, but no
+assignment meets all constraints. The `solution` field is kept for compatibility.
+
+```json
+{
+  "infeasible": true,
+  "solution": "UNSATISFIABLE",
+  "asp_code": ":-.",
+  "visualization_html": null,
+  "log": "No solution satisfies all the constraints."
+}
+```
+
 **Response (Needs More Info):**
 
 ```json

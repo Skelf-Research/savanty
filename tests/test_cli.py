@@ -3,8 +3,9 @@
 from unittest.mock import patch
 
 from click.testing import CliRunner
+from fastapi.testclient import TestClient
 
-from savanty.cli import main
+from savanty.cli import create_app, main
 from savanty.solver import ProblemSolverResult
 
 
@@ -39,6 +40,30 @@ def test_cli_with_problem(mock_solve):
     assert result.exit_code == 0
     assert "Solution found" in result.output
     mock_solve.assert_called_once_with("Minimize x+y subject to x>=0, y>=0", "")
+
+
+@patch("savanty.cli.solve_optimization_problem")
+def test_cli_infeasible_problem(mock_solve):
+    mock_solve.return_value = ProblemSolverResult(solution="UNSATISFIABLE", infeasible=True)
+    result = CliRunner().invoke(main, ["-p", "Schedule two meetings in one slot"])
+    assert result.exit_code == 0
+    assert "No solution exists" in result.output
+    assert "Solution found" not in result.output
+
+
+@patch("savanty.cli.solve_optimization_problem")
+def test_api_infeasible_problem(mock_solve):
+    mock_solve.return_value = ProblemSolverResult(
+        solution="UNSATISFIABLE", infeasible=True, asp_code=":-."
+    )
+    with TestClient(create_app()) as client:
+        response = client.post("/solve", json={"problem_description": "No feasible schedule"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["infeasible"] is True
+    assert data["solution"] == "UNSATISFIABLE"
+    assert data["asp_code"] == ":-."
+    assert "No solution" in data["log"]
 
 
 @patch("savanty.cli.solve_optimization_problem")

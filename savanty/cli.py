@@ -175,6 +175,15 @@ def create_app():
                         "log": f"Error occurred while solving: {result.error}",
                     },
                 )
+            elif result.infeasible:
+                logger.info("Problem is infeasible")
+                return {
+                    "infeasible": True,
+                    "solution": result.solution,
+                    "asp_code": result.asp_code,
+                    "visualization_html": result.visualization_html,
+                    "log": "No solution satisfies all the constraints.",
+                }
             else:
                 logger.info("Problem solved successfully")
                 return {
@@ -308,6 +317,9 @@ def main(problem: str | None, web: bool, mcp: bool, port: int):
             elif result.error:
                 click.echo(f"Error: {result.error}", err=True)
                 sys.exit(1)
+            elif result.infeasible:
+                click.echo("No solution exists: the constraints can't all be satisfied.")
+                break
             else:
                 click.echo("Solution found:")
                 click.echo(result.solution)
